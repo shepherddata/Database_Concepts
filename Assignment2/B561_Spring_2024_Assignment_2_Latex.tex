@@ -1,0 +1,478 @@
+\documentclass[11pt]{article}
+\usepackage{enumitem}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{color}
+\usepackage{graphicx}
+
+\newcommand{\red}[1]{{\color{red}#1}}
+\newcommand{\green}[1]{{\color{green}#1}}
+\newcommand{\blue}[1]{{\color{blue}#1}}
+\newcommand{\SFW}[3]{{\color{blue}}}
+
+\newcommand{\redbullet}{$\red{\bullet}$}
+\newcommand{\bluebullet}{$\blue{\bullet}$}
+
+\newtheorem{example}{Example}
+
+\begin{document}
+
+\title{B561 Advanced Database Concepts \\Assignment 2 \\Spring 2024}
+\author{}
+\date{}
+\maketitle
+
+This {assignment} relies on the lectures
+\begin{itemize}
+\item Tuple Relational Calculus (TRC);
+\item Views;  
+\item Relational Algebra (RA);  and 
+\item Joins and semijoins. 
+\end{itemize}
+\bigskip
+To turn in your assignment, you will need to upload three files to canvas:
+\begin{itemize}
+\item assignment2.sql
+\item assignment2.txt
+\item assignment2.pdf
+\end{itemize}
+
+{\tt assignment2.sql} contains the necessary SQL statements that solve the problems in this assignment.
+
+{\tt assignment2.txt} file contains the results of running your queries.
+
+{\tt assignment2.pdf} contains the TRC and RA expressions of the relevant problems.
+
+\bigskip
+The problems that need to be included in the {\tt assignment2.sql} are marked with a blue bullet \bluebullet.
+The problems that need to be included in the {\tt assignment2.pdf} are marked with a red bullet \redbullet.
+(You should aim to use Latex to construct your .pdf file.)
+
+\newpage
+\noindent
+\large{\bf Database schema and instances}
+\bigskip
+
+For the problems in this assignment we will use the following database schema:\footnote{The primary key, which may consist of one or more attributes, of each of these relations is underlined.}
+
+\begin{center}
+{\tt
+  \begin{tabular}{l}
+  {Person}($\underline{\tt pid}$, pname, city) \\
+  {Company}($\underline{\tt cname}, {\tt headquarter}$) \\
+  {Skill}($\underline{\tt skill}$) \\
+  {worksFor}($\underline{\tt pid}$, cname, salary) \\
+  {companyLocation}($\underline{\tt cname, city}$) \\
+  {personSkill}($\underline{\tt pid, skill}$) \\
+  {hasManager}($\underline{\tt eid, mid}$) \\
+  {Knows}($\underline{\tt pid1, pid2}$) \\
+   \end{tabular}
+  }
+\end{center}
+
+In this database we maintain a set of persons ({\tt Person}), a set
+of companies ({\tt Company}), and a set of (job) skills ({\tt Skill}).  
+The {\tt pname} attribute in {\tt Person} is the name of the person.  
+The {\tt city} attribute in {\tt Person} specifies the city in which the person lives.  
+The {\tt cname} attribute in {\tt Company} is the name of the company.
+The {\tt headquarter} attribute in {\tt Company} is the name of the city wherein the company has its headquarter.
+The {\tt skill} attribute in {\tt Skill} is the name of a (job) skill.
+
+A person can work for at most one company. This information is maintained in the {\tt worksFor} relation. (We permit that a person does not work for any company.)
+The {\tt salary} attribute in {\tt worksFor} specifies the salary made by the person.
+
+The {\tt city} attribute in {\tt companyLocation} indicates a city in which the company is located.
+(Companies may be located in multiple cities.)
+
+A person can have multiple job skills. This information is maintained in the {\tt personSkill} relation.  A job skill can be
+the job skill of multiple persons.  (A person may not have any job skills, and a job skill may
+have no persons with that skill.)
+
+A pair $(e,m)$ in {\tt hasManager} indicates that person $e$ has  
+person $m$ as one of his or her managers.
+We permit that an employee has multiple managers and that a manager  may manage
+multiple employees.  (It is possible that an employee has no manager
+and that an employee is not a manager.)
+We further require that 
+an employee and his or her managers must work for the
+same company.
+
+The relation {\tt Knows} maintains a set of pairs $(p_1,p_2)$ where $p_1$ 
+and $p_2$ are pids of persons.   The pair $(p_1,p_2)$ indicates that the person with
+pid $p_1$ knows the person with pid $p_2$.
+We do not assume that the relation {\tt Knows} is
+symmetric: it is possible that $(p_1,p_2)$ is in the relation but that
+$(p_2,p_1)$ is not.
+
+The domain for the attributes {\tt pid}, {\tt pid1}, {\tt pid2}, {\tt salary}, {\tt eid}, and {\tt mid} is {\tt integer}.   The domain for all other attributes is {\tt text}.
+
+We assume the following foreign key constraints:
+\begin{itemize}
+\item {\tt pid} is a foreign key in {\tt worksFor} referencing the primary key {\tt pid} in {\tt Person};
+\item {\tt cname} is a foreign key in {\tt worksFor} referencing the primary key {\tt cname} in {\tt Company};
+\item {\tt cname} is a foreign key in {\tt companyLocation} referencing the primary key {\tt cname} in {\tt Company};
+\item {\tt pid} is a foreign key in {\tt personSkill} referencing the primary key {\tt pid} in {\tt Person};
+\item {\tt skill} is a foreign key in {\tt personSkill} referencing the primary key {\tt skill} in {\tt Skill};
+\item {\tt eid} is a foreign key in {\tt hasManager} referencing the primary key {\tt pid} in {\tt Person}; 
+\item {\tt mid} is a foreign key in {\tt hasManager} referencing the primary key {\tt pid} in {\tt Person};
+\item {\tt pid1} is a foreign key in {\tt Knows} referencing the primary key {\tt pid} in {\tt Person}; and
+\item {\tt pid2} is a foreign key in {\tt Knows} referencing the primary key {\tt pid} in {\tt Person}
+\end{itemize}
+
+The file {\tt Assignment2Script.sql} contains the data supplied for this assignment.
+\newpage
+
+\noindent
+\large{\bf Pure SQL and RA SQL}
+
+\bigskip
+In this assignemt, we distinguish between Pure SQL and RA SQL.
+Below we list the {\bf only} features that are allowed in Pure SQL and in RA SQL. 
+
+In particular notice that 
+\begin{itemize}
+\item {\tt JOIN}, {\tt NATURAL~JOIN}, and {\tt CROSS~JOIN} are {\bf not} allowed in Pure SQL.
+\item The predicates  [{\tt NOT}]~{\tt IN}, {\tt SOME}, {\tt ALL}, [{\tt NOT}]~{\tt EXISTS} are {\bf not} allowed in RA SQL.
+\end{itemize}
+
+\begin{center}
+\begin{tabular}{c}
+{\bf The only features allowed in Pure SQL} \\ \hline
+\begin{tabular}{l}
+{\tt SELECT ... FROM ... WHERE}\\
+{\tt WITH ...} \\
+{\tt UNION, INTERSECT, EXCEPT} operations \\
+{\tt EXISTS} and {\tt NOT EXISTS} predicates \\
+{\tt IN} and {\tt NOT IN} predicates \\
+{\tt ALL} and {\tt SOME} predicates \\
+{\tt VIEW}s that can only use the above RA SQL features
+\end{tabular} \\
+ \\
+{\bf The only features allowed in RA SQL} \\ \hline 
+\begin{tabular}{l}
+{\tt SELECT ... FROM ... WHERE}\\
+{\tt WITH ...} \\
+{\tt UNION, INTERSECT, EXCEPT} operations\\
+{\tt JOIN ... ON ...}, {\tt NATURAL JOIN}, and {\tt CROSS JOIN} operations \\
+{\tt VIEW}s that can only use the above RA SQL features\\ 
+commas in the {\tt FROM} clause are {\bf not} allowed \\
+\end{tabular} \\
+\end{tabular}
+\end{center}
+
+\newpage
+
+\section{Formulating queries in Relational Algebra, RA SQL and TRC}
+
+The goal of the problems in this section
+is to formulate the queries in Relational Algebra in standard notation and in RA SQL.  
+
+There are some further restrictions:
+\begin{itemize}
+\item You can only use {\tt WHERE} clauses that use 
+conditions involving constants.   For example conditions of the form ``$t.A\, \theta\, \text{'a'}$'' are allowed, but conditions of the 
+form '$t.A\, \theta\, s.B$' are not allowed.   The latter conditions can be absorbed in {\tt JOIN} operations in the {\tt FROM} clause. 
+\item You can not use commas in any {\tt FROM} clause.  Rather, you should use {\tt JOIN} operations.
+\end{itemize}
+
+You can use the following letters, or indexed letters, to denote relation names in RA expressions:
+
+\begin{center}
+\fbox{
+\begin{tabular}{l|l}
+$P$, $P_1$, $P_2, \cdots$ & {\tt Person} \\
+$C$, $C_1$, $C_2, \cdots$ & {\tt Company} \\
+$S$, $S_1$, $S_2, \cdots$ & {\tt Skill} \\
+$W$, $W_1$, $W_2, \cdots$ & {\tt worksFor} \\
+$cL$, $cL_1$, $cL_2, \cdots$ & {\tt companyLocation} \\
+$pS$, $pS_1$, $pS_2, \cdots$ & {\tt personSkill} \\
+$M$, $M_1$, $M_2, \cdots$ & {\tt hasManager} \\
+$K$, $K_1$, $K_2, \cdots$ & {\tt Knows} \\
+\end{tabular}
+}
+\end{center}
+
+
+\begin{example}\label{RAquery}
+Consider the query ``\emph{Find the pid and name of each person who (a)
+works for a company located in Bloomington  and (b)
+knows a person who lives in Chicago}.''
+
+\begin{description}
+\item[(a)]  Formulate this query in Relational Algebra in standard notation.
+
+A possible solution is
+{\tiny
+\[
+\begin{array}{l}
+\pi_{pid,pname}(Person\bowtie worksFor \bowtie\, \pi_{cname}(\sigma_{city = \mathbf{Bloomington}}(companyLocation))) \cap\\
+\pi_{Person_1.pid,Person_1.pname}(Person_1 \bowtie_{Person_1.pid = k.pid_1} Knows \bowtie_{k.pid_2 = Person_2.pid}\,\pi_{Person_2.pid}(\sigma_{city = \mathbf{Chicago}}(Person_2)))
+\end{array}
+\]
+}
+
+If we use the letters in the above box, this expression becomes more succinct:
+
+{\tiny
+\[
+\begin{array}{l}
+\pi_{pid,pname}(P\bowtie W \bowtie\, \pi_{cname}(\sigma_{city = \mathbf{Bloomington}}(cL))) \cap\\
+\qquad 
+\pi_{P_1.pid,P_1.pname}(P_1 \bowtie_{P_1.pid = k.pid_1} K \bowtie_{k.pid_2 = P_2.pid}\,\pi_{P_2.pid}(\sigma_{city = \mathbf{Chicago}}(P_2)))
+\end{array}
+\]
+}
+
+You are also allowed to introduce letters that denote expressions.  For example, let $E$ and $F$ denote the expression
+\[ \pi_{pid,pname}(P\bowtie W \bowtie\, \pi_{cname}(\sigma_{city = \mathbf{Bloomington}}(cL)))\]
+and
+\[\pi_{P_1.pid,P_1.pname}(P_1 \bowtie_{P_1.pid = k.pid_1} K \bowtie_{k.pid_2 = P_2.pid}\,\pi_{P_2.pid}(\sigma_{city = \mathbf{Chicago}}(P_2))),\]
+respectively. Then we can write the solution as follows:
+\[E\cap F.\]
+
+\item[(b)]  Formulate this query in RA SQL.   
+
+A possible solution is
+{\footnotesize
+\begin{verbatim}
+select pid, pname
+from   Person
+       NATURAL JOIN worksFor
+       NATURAL JOIN (select cname 
+                     from   companyLocation
+                     where  city = 'Bloomington') C
+INTERSECT
+select P1.pid, P1.pname
+from   Person P1 
+       JOIN Knows ON (P1.pid = pid1)
+       JOIN (select pid
+             from   Person
+             where  city = 'Chicago') P2 ON (pid2 = P2.pid)
+order by 1,2;
+\end{verbatim}
+}                    
+
+Observe that the {\tt WHERE} clauses only use conditions involving constants.
+
+\item[(c)]  Formulate this query in Tuple Relational Calculus.
+
+A possible solution is
+$$
+\begin{array}{l}
+\{p.pid,p.pname \mid Person(p) \land p.pid \in \{w.pid \mid worksFor(w1) \\ \land w.cname \in \{c.cname \mid companyLocation(c) \land c.city = 'Bloomington'\}\} \\ \land p.pid \in \{k.pid_1 \mid Knows(k) \land k.pid_2 \in \{ p_2.pid \mid Person(p_2) \land p_2.city = 'Chicago'\}\}\}
+\end{array}
+$$
+\end{description}
+\end{example}
+
+\newpage
+
+We now turn to the problems in this section.
+\begin{enumerate}[resume]
+\item Find each triple (c, p, s) where c is the cname of a company, p is the pid of a person who earns the lowest salary at that company and knows at least someone who has Operating Systems skill, and s is the salary of p.
+\begin{enumerate}
+\item  \redbullet\  Formulate this query in Relational Algebra in standard notation. (4.5 points)
+
+\item \bluebullet\  Formulate this query in RA SQL. (4.5 points)
+
+\item  \redbullet\  Formulate this query in Tuple Relational Calculus. (4.5 points)
+\end{enumerate}
+
+\item Find the name, salary and city of each person who 
+(a) lives in a city where no one has the Networks skill and 
+(b) earns the highest salary in his/her company.
+
+\begin{enumerate}
+\item  \redbullet\ Formulate this query in Relational Algebra in standard notation. (4.5 points)
+
+
+\item   \bluebullet\ Formulate this query in RA SQL. (4.5 points)
+\item  \redbullet\  Formulate this query in Tuple Relational Calculus. (4.5 points)
+\end{enumerate}
+\item Find each pair $(c1,c2)$ of cnames of different companies such that
+no employee of c1 and no employee of c2 live in Chicago.
+\begin{enumerate}
+\item  \redbullet\ Formulate this query in Relational Algebra in standard notation. (4.5 points)
+
+
+\item   \bluebullet\ 
+Formulate this query in RA SQL. (4.5 points)
+\item  \redbullet\  Formulate this query in Tuple Relational Calculus. (4.5 points)
+\end{enumerate}
+
+\item Formulate these query in Relational Algebra in standard notation:
+\begin{enumerate}
+\item \redbullet\ Find the pid, pname of each person who lives in MountainView, works for a company which is headquartered in MountainView , and 
+has a salary less than or equal to 60000
+ (4 points)
+\item \redbullet\ Find the pid, pname, and city of a person who knows at least one person
+who knows another person who earns more than 65000.
+\newline
+Let us consider 3 people p1,p2, and p3. p1 knows p2 and p2 knows p3.
+p3 earns more than 65000. The query returns the pid, pname, and city of
+p1. (4 points)
+\end{enumerate}
+\item Formulate these query in Tuple Relational Calculus:
+\begin{enumerate}
+\item \redbullet\ Find the pid, pname, cname, and salary of a person who lives in Bloomington, earns at least 40000, and works for a company headquartered in
+Seattle. (4 points)
+\item \redbullet\ Find the name of all skills of persons who don’t live in Bloomington but
+their managers live in Bloomington. (4 points)
+\end{enumerate}
+\end{enumerate}
+
+\newpage
+\section{Formulating constraints using Relational Algebra}
+
+Recall that it is possible to express constraints as boolean SQL queries.
+It is also possible to write constraints using RA expressions.
+Let $E$, $F$, and $G$  denote RA expressions. Then we can write RA expression comparisons that express constraints:
+\begin{center}
+\begin{tabular}{llll}
+$E \not=\emptyset$ & which is true if $E$ evaluates to an \blue{non-empty} relation \\
+$E = \emptyset$ & which is true if $E$ evaluates to the \blue{empty} relation \\
+$F \subseteq G$ & which is true if $F$ evaluates to a relation \\
+&that is a \blue{subset} of the relation obtained from $G$\\ 
+$F \not\subseteq G$ & which is true if $F$ evaluates to a relation \\
+&that is \blue{not} a \blue{subset} of the relation obtained from $G$\\ 
+\end{tabular}
+\end{center}
+
+Here are some examples of writing constraints in this manner.
+
+\begin{example}\label{constraintOne}
+``\emph{Some person works for Google}.''  This constraint can be written as follows:
+\[\pi_{pid}(\sigma_{cname = \mathbf{Google}}(worksFor)) \neq \emptyset.
+\]
+Indeed,  the RA expression \[\pi_{pid}(\sigma_{cname = \mathbf{Google}}(worksFor))\]
+computes the set of all person pids who work for Google.   If this set is not empty then there
+are indeed persons who work for Google.
+
+Incidentally, the constraint ``\emph{No one works for Google}'' can be written as follows:
+\[\pi_{pid}(\sigma_{cname = \mathbf{Google}}(worksFor)) = \emptyset.
+\]
+\end{example}
+
+\begin{example}\label{constraintTwo}
+\emph{Each person has at least two skills}.   This constraint can be written as follows:
+\[\pi_{pid}(P) \subseteq \pi_{pS_1.pid}(\sigma_{pS_1.skill \neq pS_2.skill}(pS_1\bowtie_{pS_1.pid = pS_2.pid} pS_2)).
+\]
+Indeed, \[\pi_{pid}(P)\] computes the set of all person pids and
+\[\pi_{pS_1.pid}(\sigma_{pS_1.skill \neq pS_2.skill}(pS_1\bowtie_{pS_1.pid = pS_2.pid} pS_2))\] computes the set of
+all pids of persons who have at least two skills.    When the first set is contained in the second we must have that each person has at least two skills.
+
+Incidentally, the constraint ``\emph{Some person has fewer than two skills}" can be written as follows:
+\[\pi_{pid}(P) \not\subseteq \pi_{pS_1.pid}(\sigma_{pS_1.skill \neq pS_2.skill}(pS_1\bowtie_{pS_1.pid = pS_2.pid} pS_2)).
+\]
+
+\end{example}
+
+We now turn to the problems in this section.
+
+Formulate each of the following constraints using RA expressions as illustrated in Example~\ref{constraintOne} and
+Example~\ref{constraintTwo}.
+
+\begin{enumerate}[resume]
+
+
+\item \redbullet\  Each manager knows all of his/her employees. (3 points)
+
+\item \redbullet\ No person who works at Amazon knows at-most 2 people. (3 points)
+
+\item \redbullet\  Some person who works for a company headquartered at   \\ Cupertino has a salary less than person with no skills. (3 points) \\(Assumption: Only 1 person with no skills) 
+
+\end{enumerate}
+
+
+\newpage
+\section{Formulating constraints in the Tuple Relational Calculus}
+Formulate the following constraints in TRC.
+The solutions of these problems should be included in the {\tt assignment2.pdf}
+file. Here is an example of what is expected from your answers.
+\begin{example}
+Consider the constraint ``\emph{Each skill is the skill of a person.}''
+In TRC, this constraint can be formulated as follows:
+$$
+\begin{array}{l}
+\forall s\ Skill(s) \rightarrow \exists ps\, (personSkill(ps) \land ps.skill =
+s.skill)
+\end{array}
+$$
+or, alternatively
+$$
+\begin{array}{l}
+\lnot \exists s (Skill(s) \land \lnot \exists ps (personSkill(ps) \land ps.skill =
+s.skill)).
+\end{array}
+$$
+
+\end{example}
+\begin{enumerate}[resume]
+\item \redbullet\ Each Manager manages at least two people. (3 Points)
+\item \redbullet\ Some person has a salary that is strictly lower than the salary of each of
+his or her managers. (3 Points)
+\item \redbullet\ Each employee and his or her managers work for the same company. (3 Points)
+\end{enumerate}
+
+
+\newpage
+
+\section{Formulating queries in SQL using views}
+
+
+Formulate the following views and queries in SQL. You are allowed to combine the features of both Pure SQL and RA SQL.
+
+\begin{enumerate}[resume]
+
+\item  \label{viewtriangle} \bluebullet\ 
+Create a materialized view {\tt CompanyKnownPerson} such that, for each company, the view returns the {\tt pid} of Persons who are known by at least two different people (other than pid) from the same company and the {\tt pid} earns more salary than them. (6 points)
+
+
+Then test your view. 
+
+\item \bluebullet\ 	Create a parameterized view {\tt SkillOnlyOnePerson (skill1 text)} that returns pair of different persons pid1, pid2 such that {\tt pid1} should have the skill identified by {\tt skill1} and {\tt pid2} should not have the skill identified by {\tt skill1}. 
+Note that {\tt pid2} should have at least one skill. (6 points)
+
+Test your view for skill1 = ‘WebDevelopment’. 
+
+\item \bluebullet\  Let $PC(parent: integer, child: integer)$ be a rooted parent-child tree.   So a pair $(n,m)$ in $PC$ indicates that node $n$ is a parent of node $m$.
+The {\tt sameGeneration(n1, n2)} binary relation is inductively defined using the following two rules:
+\begin{itemize}
+\item If $n$ is a node in $PC$, then the pair $(n,n)$ is in the {\tt sameGeneration} relation. ({\bf Base rule})
+\item If $n_1$ is the parent of $m_1$ in $PC$ and $n_2$ is the parent of $m_2$ in $Tree$ and 
+$(n_1,n_2)$ is a pair in the {\tt sameGeneration} relation then $(m_1,m_2)$ is a pair in the {\tt sameGeneration} relation. ({\bf Inductive Rule})
+\end{itemize}
+Write a \blue{recursive view} for the {\tt sameGeneration} relation. (7 points) 
+
+Test your view. 
+\item \bluebullet\  Suppose we have a rooted parent-child tree represented by the \texttt{Hierarchy(parent: integer, child: integer, gold: integer)} relation. Each tuple $(n, m, p)$ in the \texttt{Hierarchy} relation signifies that node $n$ is the parent of node $m$, and $m$ has earned $p$ units of gold. Additionally, the \texttt{Inheritance(m, p)} binary relation describes the gold inheritance of each node $m$, considering both the gold earned by $m$ and any inheritance from their parent.
+
+
+\begin{figure}[htbp] % use [htbp] to position the figure (here, top, bottom, page)
+    \centering
+    \includegraphics[width=0.2\textwidth]{Hierarchy.png}
+    \caption{Example Hierarchy Relation} % add a caption for the figure
+
+\end{figure}
+
+% Insert your diagram here
+
+Assuming that the \texttt{Hierarchy} table represents a single linear tree where each person passes down their earned gold to the next generation, the \texttt{Inheritance} relation is defined by the following rules:
+
+\begin{enumerate}
+    \item \textbf{Base Rule:} If $(n, m, p)$ is a node in the \texttt{Hierarchy} relation where the parent is missing, then the pair $(m, p)$ is included in the \texttt{Inheritance} relation.
+    \item \textbf{Inductive Rule:} If $n_1$ is the parent of $n_2$ in the \texttt{Hierarchy} relation, and $p_1$ is the gold earned by $n_1$ while $p_2$ is the gold earned by $n_2$, then the sum $p_3$ of $p_1$ and $p_2$ represents the total gold inheritance for $n_2$. Thus, the pair $(n_2, p_3)$ is added to the \texttt{Inheritance} relation.
+\end{enumerate}
+
+Write a \blue{recursive view} for the {\tt Inheritance} relation. (6.5 points) 
+
+Test your view. 
+\end{enumerate}
+
+
+\end{document}
+
+
+
+
+

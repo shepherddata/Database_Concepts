@@ -1,0 +1,110 @@
+CREATE DATABASE
+DROP SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 19
+INSERT 0 8
+INSERT 0 19
+INSERT 0 15
+INSERT 0 6
+INSERT 0 37
+INSERT 0 12
+INSERT 0 66
+
+Problem 5
+"cname"	"headquarter"
+"Apple"	"Cupertino"
+
+"cname"	"headquarter"
+"Apple"	"Cupertino"
+
+"cname"	"headquarter"
+"Apple"	"Cupertino"
+
+"cname"	"headquarter"
+"Apple"	"Cupertino"
+
+Problem 6;
+"cname"	"headquarter"
+"Google"	"MountainView"
+"Yahoo"	"Sunnyvale"
+
+"cname"	"headquarter"
+"Google"	"MountainView"
+"Yahoo"	"Sunnyvale"
+
+"cname"	"headquarter"
+"Google"	"MountainView"
+"Yahoo"	"Sunnyvale"
+
+"cname"	"headquarter"
+
+Problem 7;
+"pid"	"city"
+1009	"Bloomington"
+1012	"Cupertino"
+1013	"Indianapolis"
+1017	"LosGatos"
+
+"pid"	"city"
+1009	"Bloomington"
+1011	"MountainView"
+1012	"Cupertino"
+1018	"Bloomington"
+1017	"LosGatos"
+1005	"MountainView"
+1001	"Cupertino"
+1007	"LosGatos"
+1014	"Bloomington"
+1019	"NewYork"
+1013	"Indianapolis"
+1002	"Cupertino"
+
+Problem 8;
+"cname"
+"Microsoft"
+
+"cname"
+"Microsoft"
+
+"cname"
+"Microsoft"
+
+"cname"
+"Microsoft"
+
+"cname"
+"Microsoft"
+
+"cname"
+"Microsoft"
+
+"cname"
+
+"cname"
+
+"cname"
+
+
+
+Problem 9;
+"pid"
+1001
+
+"pid"
+1001
+
+"pid"
+1001
+
+"pid"
+1001
+
+DROP DATABASE

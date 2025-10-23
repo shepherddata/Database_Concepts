@@ -1,0 +1,126 @@
+CREATE DATABASE
+You are now connected to database "joseshep" as user "postgres".
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 19
+INSERT 0 8
+INSERT 0 19
+INSERT 0 15
+INSERT 0 6
+INSERT 0 37
+INSERT 0 12
+TRUNCATE TABLE
+INSERT 0 85
+CREATE TABLE
+INSERT 0 14
+CREATE TABLE
+INSERT 0 8
+
+Problem-1b
+"cname"	"pid"	"salary"
+"Amazon"	1008	50000
+"Netflix"	1007	50000
+"Apple"	1002	45000
+"Microsoft"	1019	50000
+"Yahoo"	1013	55000
+
+Problem-2b
+"pname"	"salary"	"city"
+"Jean"	65000	"Cupertino"
+"Chris"	60000	"Denver"
+"Latha"	60000	"LosGatos"
+
+Problem-3b
+"cname"	"cname-2"
+"Apple"	"Netflix"
+"Yahoo"	"Microsoft"
+"Google"	"Netflix"
+"Apple"	"Google"
+"Apple"	"Yahoo"
+"Apple"	"Microsoft"
+"Google"	"Apple"
+"Google"	"Microsoft"
+"Yahoo"	"Apple"
+"Microsoft"	"Netflix"
+"Yahoo"	"Google"
+"Yahoo"	"Netflix"
+"Netflix"	"Apple"
+"Microsoft"	"Google"
+"Google"	"Yahoo"
+"Netflix"	"Microsoft"
+"Netflix"	"Yahoo"
+"Microsoft"	"Apple"
+"Netflix"	"Google"
+"Microsoft"	"Yahoo"
+
+Problem 12
+"pid"
+1001
+1015
+
+Problem 13
+"pid1"	"pid2"
+1003	1001
+1003	1002
+1003	1004
+1003	1005
+1003	1006
+1003	1007
+1003	1009
+1003	1010
+1003	1011
+1003	1012
+1003	1013
+1003	1014
+1003	1015
+1003	1016
+1003	1017
+1003	1018
+1003	1019
+
+Problem 14
+"parent"	"child"
+1	1
+2	1
+2	2
+3	1
+3	3
+5	1
+5	2
+5	5
+7	1
+7	3
+7	7
+8	1
+8	2
+8	5
+8	8
+12	1
+12	3
+12	7
+12	12
+14	1
+14	3
+14	7
+14	12
+14	14
+
+Problem 15
+"child_id"	"gold_accumulated"
+1	100
+2	170
+3	190
+4	205
+5	268
+6	301
+7	422
+8	464
+
+You are now connected to database "postgres" as user "postgres".
+DROP DATABASE

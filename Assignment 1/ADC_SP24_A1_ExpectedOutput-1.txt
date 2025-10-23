@@ -1,0 +1,293 @@
+CREATE DATABASE
+You are now connected to database "adcassingment1" as user "postgres".
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 19
+INSERT 0 8
+INSERT 0 19
+INSERT 0 15
+INSERT 0 5
+INSERT 0 37
+INSERT 0 13
+INSERT 0 63
+Problem 1
+Problem 1 conceptual example 1
+Problem 1 conceptual example 2
+Problem 1 conceptual example 3
+Problem 1 conceptual example 4
+Problem 2
+ pid  | pname 
+------+-------
+ 1005 | Megan
+(1 row)
+
+Problem 3
+  cname  
+---------
+ Amazon
+ Apple
+ Google
+ Netflix
+(4 rows)
+
+Problem 4
+ pid  
+------
+ 1001
+ 1002
+ 1004
+ 1010
+ 1011
+ 1017
+ 1018
+(7 rows)
+
+Problem 5
+ pid1 | pid2 
+------+------
+ 1019 | 1017
+ 1011 | 1001
+ 1015 | 1002
+ 1013 | 1006
+ 1017 | 1001
+ 1019 | 1014
+ 1014 | 1004
+ 1014 | 1010
+ 1018 | 1015
+ 1014 | 1002
+ 1012 | 1001
+ 1014 | 1009
+ 1017 | 1015
+ 1015 | 1004
+ 1013 | 1009
+ 1016 | 1007
+ 1015 | 1005
+ 1017 | 1014
+ 1014 | 1007
+ 1015 | 1006
+ 1014 | 1011
+ 1016 | 1001
+ 1004 | 1002
+ 1019 | 1009
+ 1014 | 1013
+ 1007 | 1001
+ 1011 | 1005
+ 1006 | 1001
+ 1018 | 1005
+ 1012 | 1002
+ 1015 | 1001
+ 1017 | 1011
+ 1016 | 1004
+ 1004 | 1001
+ 1015 | 1011
+ 1011 | 1007
+ 1016 | 1012
+ 1016 | 1002
+ 1012 | 1007
+ 1013 | 1012
+ 1011 | 1002
+ 1015 | 1007
+ 1014 | 1006
+ 1017 | 1007
+ 1013 | 1011
+ 1013 | 1010
+ 1016 | 1009
+ 1017 | 1010
+ 1012 | 1009
+ 1017 | 1012
+ 1013 | 1002
+ 1011 | 1009
+ 1016 | 1013
+ 1006 | 1005
+ 1016 | 1015
+ 1017 | 1006
+ 1018 | 1001
+ 1005 | 1004
+ 1019 | 1011
+ 1016 | 1005
+ 1014 | 1001
+ 1012 | 1006
+ 1013 | 1001
+ 1018 | 1004
+ 1014 | 1005
+ 1009 | 1007
+ 1010 | 1005
+ 1018 | 1016
+ 1017 | 1002
+ 1012 | 1005
+ 1015 | 1014
+ 1016 | 1011
+ 1012 | 1004
+ 1018 | 1012
+ 1005 | 1001
+ 1015 | 1013
+ 1011 | 1004
+ 1010 | 1009
+ 1011 | 1006
+ 1018 | 1014
+ 1017 | 1005
+ 1011 | 1010
+ 1019 | 1010
+ 1012 | 1011
+ 1018 | 1011
+ 1006 | 1002
+ 1007 | 1004
+ 1007 | 1006
+ 1016 | 1014
+ 1013 | 1007
+ 1017 | 1013
+ 1005 | 1002
+ 1015 | 1012
+ 1013 | 1005
+ 1009 | 1006
+ 1018 | 1002
+ 1019 | 1005
+ 1007 | 1002
+ 1014 | 1012
+ 1013 | 1004
+ 1017 | 1004
+ 1017 | 1009
+ 1016 | 1006
+ 1009 | 1005
+ 1007 | 1005
+ 1002 | 1001
+ 1006 | 1004
+ 1019 | 1013
+(108 rows)
+
+Problem 6
+ pid  | cname | salary 
+------+-------+--------
+ 1018 | Apple |  50000
+ 1014 | Apple |  50000
+(2 rows)
+
+Problem 7
+ pid  
+------
+ 1001
+(1 row)
+
+Problem 8
+  cname  | salary 
+---------+--------
+ Apple   |  45000
+ Google  |  60000
+ Netflix |  50000
+ Amazon  |  50000
+(4 rows)
+
+Problem 9
+ pid  | pname  |     city     
+------+--------+--------------
+ 1001 | Jean   | Cupertino
+ 1002 | Vidya  | Cupertino
+ 1004 | Qin    | Seattle
+ 1005 | Megan  | MountainView
+ 1008 | Emma   | Bloomington
+ 1013 | Lisa   | Indianapolis
+ 1014 | Deepa  | Bloomington
+ 1015 | Chris  | Denver
+ 1016 | YinYue | Chicago
+(9 rows)
+
+Problem 10
+ pid  | pname | cname  | salary 
+------+-------+--------+--------
+ 1008 | Emma  | Amazon |  50000
+(1 row)
+
+Problem 11
+ pid  
+------
+ 1004
+ 1006
+ 1015
+(3 rows)
+
+Problem 12
+  skill   
+----------
+ Networks
+(1 row)
+
+Problem 13
+ pid  | pname 
+------+-------
+ 1003 | Anna
+ 1006 | Ryan
+ 1001 | Jean
+ 1005 | Megan
+(4 rows)
+
+Problem 14
+ pid  | pname 
+------+-------
+ 1008 | Emma
+ 1014 | Deepa
+(2 rows)
+
+Problem 15
+ pid  |  pname   
+------+----------
+ 1001 | Jean
+ 1003 | Anna
+ 1005 | Megan
+ 1006 | Ryan
+ 1007 | Danielle
+ 1008 | Emma
+ 1009 | Hasan
+ 1010 | Linda
+ 1012 | Eric
+ 1013 | Lisa
+ 1014 | Deepa
+ 1015 | Chris
+ 1017 | Latha
+ 1018 | Arif
+ 1019 | John
+(15 rows)
+
+Problem 16
+ pid  | pname  | salary 
+------+--------+--------
+ 1016 | YinYue |  55000
+(1 row)
+
+Problem 17
+   cname   | salary 
+-----------+--------
+ Amazon    |  60000
+ Apple     |  65000
+ Google    |  70000
+ Microsoft |  50000
+ Netflix   |  60000
+ Yahoo     |  55000
+(6 rows)
+
+Problem 18
+ managesatleast2 
+-----------------
+ f
+(1 row)
+
+Problem 19
+ constraintSatisfied 
+---------------------
+ t
+(1 row)
+
+Problem 20
+ constraintSatisfied 
+---------------------
+ f
+(1 row)
+
+You are now connected to database "postgres" as user "postgres".
+DROP DATABASE

@@ -1,0 +1,619 @@
+\documentclass{article}
+\usepackage{enumitem}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{fancyvrb}
+\usepackage{venndiagram}
+\usepackage{tikz}
+\newtheorem{example}{Example}
+\usepackage{alltt,xcolor}
+\usepackage{graphicx}
+\newcommand{\redbullet}{$\textcolor{red}{\bullet}$}
+\newcommand{\bluebullet}{$\textcolor{blue}{\bullet}$}
+\newcommand{\red}[1]{\textcolor{red}#1}
+\newcommand{\green}[1]{{\color{green}#1}}
+\newcommand{\blue}[1]{{\color{blue}#1}}
+\newcommand{\purple}[1]{{\color{purple}#1}}
+\newcommand{\orange}[1]{{\color{orange}#1}}
+\newcommand{\hashjoin}[1]{\begin{array}{c} \mathtt{hashJoin} \\ \bowtie\\ {#1}\\ \
+end{array}}
+\newcommand{\mergejoin}[1]{\begin{array}{c} \mathtt{mergeJoin} \\ \bowtie\\ 
+{#1}\\ \end{array}}
+\newcommand{\indexjoin}[1]{\begin{array}{c} \mathtt{indexJoin} \\ \bowtie\\ 
+{#1}\\ \end{array}}
+\newcommand{\nestedjoin}[1]{\begin{array}{c} \mathtt{nestedLoopJoin} \\ \bowtie\\ 
+{#1}\\ \end{array}}
+\newcommand{\sortprojection}[1]{\begin{array}{c} \mathtt{sortProjection} \\ \
+pi_{#1}\ \end{array}}
+\newcommand{\hashprojection}[1]{\begin{array}{c} \mathtt{hashProjection} \\ \
+pi_{#1}\ \end{array}}
+\newcommand{\scan}[1]{\begin{array}{c} \mathtt{scan} \\ {#1}\ \end{array}}
+\newcommand{\filter}[1]{\begin{array}{c} \mathtt{filterSelection}\\ \sigma_{#1}\ \
+end{array}}
+\newcommand{\filterscan}[2]{\begin{array}{c} \mathtt{filterScan}\\ \sigma_{#1}(#2)\
+\end{array}}
+\newcommand{\sortfilterscan}[2]{\begin{array}{c}\mathtt{sort} \mathtt{filterScan}\\
+\sigma_{#1}(#2)\ \end{array}}
+\title{B561 Assignment 6\\
+Physical database organization, Indexing, Join algorithms \& Query processing \\
+Due Date: April 21st}
+\begin{document}
+\date{}
+\maketitle
+For this assignment, you will need the material covered in
+\begin{itemize}
+\item Conventional Indexes, $B^+$ Trees, Hashing
+\item Join algorithms 
+\item Query processing
+\item Physical Database Organization
+
+\end{itemize} 
+
+In the file {\tt experiments.sql} supplied with this assignment, we have 
+included several
+PostgreSQL functions that should be useful for running experiments.     Of course, 
+you may wish to write your own functions and/or adopt the functions in this .sql to
+suite the required experiments for the various problems in this assignment.
+Turn in all answers in \textbf{\texttt{assignment6.pdf}}
+\newpage
+\section{Data Generation and Helper Functions}
+\textbf{For all the experiments you need to perform in this assignment, there are predefined helper functions present in \texttt{experiments.sql}}.\\ Note that the outcomes of these experiments vary based on a lot of factors like your machine hardware and the memory allocated to PostgreSQL. \\ \\
+
+For some of the problems below, you will need to create appropriate indexes for the \texttt{Person (\underline{pid}, pname) and worksFor(\underline{pid}, \underline{cname}, salary)} relations. You need to test the queries below after populating the table with:
+\begin{enumerate}
+    \item 100 records
+    \item 1000 records
+    \item 10000 records
+\end{enumerate}
+Generate data using the \texttt{insertNewRecords(recSize int)} function present in \texttt{experiments.sql}. This function will populate \texttt{Person} and \texttt{worksFor} relations with \texttt{recSize} randomized records. For the \texttt{Company} relation, there is an \texttt{INSERT} script present in this file.\\
+\\For example, after creating the tables \texttt{Company, Person and worksFor}, call \texttt{insertNewRecords(100)} to create a set of 100 randomized records in the \texttt{person and worksFor} relations.\\
+\\ Note: Your task is to illustrate the speedup in these queries. One suggestion is to create a table and list your \texttt{create index} query next to the table as follows
+
+\begin{center}
+\begin{tabular}{||c c c||} 
+ \hline
+ Record size & Exec. time without index (ms) & Exec. time with index (ms) \\ [0.5ex] 
+ \hline\hline
+ 100 &  &  \\ 
+ \hline
+ 1000 &  &  \\
+ \hline
+ 10000 &  &  \\
+ \hline
+\end{tabular}
+\end{center}
+\texttt{Appropriate Index: create index <your index>}
+\\
+
+\\
+
+It is recommended that you use the \texttt{PGAdmin} GUI to perform these tests as it makes things easy.
+\\ Use the \texttt{VACUUM} command to clear your cache after running an experiment and use the \texttt{explain analyze} command to get the execution time of the query. 
+\\For example, \texttt{explain analyze select * from Person}. 
+\\ \texttt{https://www.postgresql.org/docs/current/sql-explain.html}
+\\ \texttt{https://www.postgresql.org/docs/current/sql-vacuum.html}
+
+\newpage
+\section{Indexes}
+
+\paragraph{Discussion}
+PostgreSQL permits the creation of a variety of indexes on tables.
+For more details, see the PostgreSQL manual:
+\begin{center}
+\textcolor{blue}{https://www.postgresql.org/docs/current/indexes.html}
+\end{center}
+\begin{example}
+The following SQL statements create indexes on columns or combinations
+of columns of the {\tt personSkill} relation.\footnote{Incidentally, when a primary
+key is declared when 
+a relation is created, PostgreSQL will create a btree index on this key for the 
+relation.}   Notice that there are 3 such possible indexes.  
+{\small
+\begin{alltt}
+\textcolor{blue}{
+create index pid_index on personSkill (pid);                  
+\textcolor{red}{-- index on pid attribute}
+create index skill_index on personSkill (skill);              
+\textcolor{red}{-- index on skill attribute}
+create index pid_skill_index on personSkill (pid,skill);
+\textcolor{red}{-- index (pid, skill)}
+}
+\end{alltt}}
+\end{example}
+\begin{example}
+It is possible to declare the type of index: {\tt btree} or {\tt hash}. When no 
+index type is specified, the default is {\tt btree}.
+If instead of a Btree, a \emph{hash index} is desired, then it is necessary
+to specify a \textcolor{teal}{\tt using hash} qualifier:
+{\small
+\begin{alltt}
+\textcolor{blue}{
+create index pid_hash on personSkill \textcolor{teal}{using hash} (pid);\\  \textcolor{red}{-- hash index on pid attribute }}
+\end{alltt}}
+\end{example}
+\begin{example}
+It is possible to create an index on a relation based on a \emph{scalar expression}
+or a \emph{function} defined over the attributes
+of that relation.    Consider the following (immutable) function which computes the
+number of skills of a person:
+{\small
+\begin{alltt}
+\textcolor{blue}{
+create or replace function numberOfSkills(p integer) returns integer as
+$$
+    select count(1)::int 
+    from   personSkill 
+    where  pid = p;
+$$ language SQL immutable;}
+\end{alltt}
+}                                                                                  
+Then the following is an index defined on the \textcolor{teal}{\tt numberOfSkills} 
+values of persons:
+{\small
+\begin{alltt}
+\textcolor{blue}{create index numberOfSkills_index on personSkill({numberOfSkills(pid)});}
+\end{alltt}
+Such an index is useful for queries that use this function such as
+\begin{alltt}
+\textcolor{blue}{select pid, skill from personSkill where 
+{numberOfSkills(pid)} > 2;}
+\end{alltt}
+}
+\end{example}
+\begin{enumerate}
+
+\item  Consider the relation \texttt{Company} populated with thousands of records. Let us assume that the attribute \texttt{cname} is \textbf{not} a primary-key, and has many duplicate values. On the other hand the attribute \texttt{headquarter} has relatively fewer duplicates. \\ \textbf{Which attribute of \texttt{Company} is better suited to be indexed? Explain your answer in the context of loading data into memory once the index has been created and a query is executed on the relation.}
+\textbf{\texttt{[5 pts]}}
+\item  Consider a relation \texttt{Transaction(tid:int, timestamp:date, amount: float)} in a banking application. Assume that this relation undergoes thousands of modifications (\texttt{INSERTS|DELETES|UPDATES}) every second. 
+\\ \textbf{Discuss the advantages and disadvantages of creating an index on this table. In your discussion, specify what attribute(s) the index is being created on to support your claim.}\textbf{\texttt{[5 pts]}}\\
+\small{(Note that \texttt{tid} is not a primary key here.)}
+
+\item  Create an appropriate index on the {\tt worksFor} relation that 
+speedups the range query
+\begin{alltt}\textcolor{blue}{
+select pid, cname
+from   worksFor
+where  salary between \textcolor{red}{s1} and \textcolor{red}{s2};}
+\end{alltt}
+Here \textcolor{red}{s1} and \textcolor{red}{s2} are two salaries with $\text{s1} <\text{s2}$.
+% \begin{enumerate}
+\textbf{\textit{Illustrate this speedup}} by finding the execution times for this query for various sizes of the {\tt worksFor} relation. \textbf{\texttt{[7 pts]}}
+
+\item  Create indexes on the {\tt worksFor} and \texttt{Person} relation that speedup the multiple conditions query
+\begin{alltt}\textcolor{blue}{
+select pid, pname
+from   Person
+where  pid in (select pid from worksFor where cname = \textcolor{red}{c})}
+\end{alltt}
+Here \textcolor{red}{c} is the cname of a company.
+\textbf{\textit{Illustrate this speedup}} by finding the execution times for this query for various 
+sizes of the {\tt worksFor} relation \textbf{\texttt{[7.5 pts]}}
+.
+\item
+\begin{enumerate}
+\item
+Assume that we have a primary index on the primary key of a
+table of N records which is maintained as a $B^{+}$-tree of order n. \textbf{\texttt{[5 pts]}}
+\begin{enumerate}
+\item Argue why the search time to a record is O(log$_n$(N)).
+\item Argue why the insert time of a record is O(log$_n$(N)).
+\item Argue why the delete time of a record is O(log$_n$(N)).
+\end{enumerate}
+\item 
+Consider the following parameters:
+\begin{center}
+\begin{tabular}{lcl}
+block size         & = & 4096 bytes \\
+block-address size & = & 9 bytes \\
+block access time  & = & 10 ms (micro seconds) \\
+record size       & = & 200 bytes \\
+record key size   & = & 12 bytes \\
+\end{tabular}
+\end{center}
+Assume that there is a B$^+$-tree, adhering to these parameters, that
+indexes 100 = $10^8$ million records on their primary key values. \\
+Show all the intermediate computations leading to your answers. \textbf{\texttt{[8 pts]}}
+\begin{enumerate}
+\item Specify (in ms) the minimum time to retrieve a record with
+key k in the B$^+$-tree provided that there is a record with this
+key.
+\item Specify (in ms) the maximum time to retrieve a record with
+key k in the B$^+$-tree.
+\item How many records would there need to be indexed to increase
+the maximum time to retrieve a record with key $k$ in the B$^+$-tree by at least 20 ms?
+\item How would your answer to question 1(b)ii change if the block
+size is 8192 bytes.
+\end{enumerate}
+\item Consider the following B$^+$-tree of order 2 that holds records
+  with keys 2, 7, 9, and 11. (Observe that (a) an internal node of a
+B$^+$-tree of order 2 can have either 1 or 2 keys values, and 2 or 3
+sub-trees, and (b) a leaf node can have either 1 or 2 key values.) \textbf{\texttt{[5 pts]}}
+  
+\begin{figure}[h]
+    \centering
+    \includegraphics[height = 1.5in, width = 3in]{Btree.png}
+\end{figure}
+
+\begin{enumerate}
+\item Show the contents of your $B^+$-tree after
+inserting records with keys 6, 10, 14 and 4, in that order.
+\item Starting from your answer in question 1(C)i, 
+show the contents of your $B^+$-tree after deleting records with keys 2, 14, 4, and 10, in that order.
+\end{enumerate}
+\end{enumerate}
+\item 
+Consider an extensible hashing data structure wherein (1) the
+initial global depth is set at $1$ and (2) all directory pointers point
+to the same {\bf empty} block which has local depth $0$. So the hashing
+structure looks like this:
+\pagebreak
+\begin{figure}[hbt!]
+    \centering
+    \includegraphics[height = 1.5in, width = 3in]{hash.png}
+\end{figure} \\
+Assume that a block can hold at most two records.
+\begin{enumerate}
+\item Show the state of the hash data structure after each of the
+following insert sequences:\footnote{You should interpret the key values as bit 
+strings of length 4. So for example, key value 7 is represented as the bit 
+string 0111 and key value 2 is represented as the bit string 0010.}\textbf{\texttt{[2.5 pts]}}
+\begin{enumerate}
+    \item records with keys 3 and 6.
+    \item records with keys 1 and 7.
+    \item records with keys 5 and 8.
+    \item records with keys 0 and 9.
+\end{enumerate}
+\item  Starting from the answer you obtained for Question 2(c)i, show the state of the hash data structure after each of the following delete sequences: \textbf{\texttt{[2.5 pts]}}
+\begin{enumerate}
+    \item records with keys 1 and 2.
+    \item records with keys 6 and 7.
+    \item records with keys 0 and 9.
+\end{enumerate}
+\end{enumerate}
+\newpage
+\section{Join Algorithms} 
+\item
+Let R(A,B) and S(B,C) be two relations and consider their natural join R ${\bowtie}$ S. 
+Assume that R has 1,500,000 records and that S has 10,000 records. 
+Furthermore, assume that 30 records of R can fit in a block and that
+10 records of S can fit in a block. 
+Assume that you have a main-memory buffer with 201 blocks.
+\begin{enumerate}
+\item How many block IO's are necessary to perform R ${\bowtie}$ S using the
+block nested-loops join algorithm? Show your analysis.\textbf{\texttt{[2 pts]}}
+\item How many block IO's are necessary to perform R ${\bowtie}$ S using the
+sort-merge join algorithm? Show your analysis.\textbf{\texttt{[2 pts]}}
+\item Repeat question 6b under the following assumptions.
+Assume that there are p different B-values and that these are
+uniformly distributed in R and S. \\
+Observe that to solve this problem, depending on p, it may be
+necessary to perform a block nested-loop join per occurrence of a
+B-value.\textbf{\texttt{[2 pts]}}
+\item How many block IO's are necessary to perform R ${\bowtie}$ S using the
+hash-join algorithm? Show your analysis.\textbf{\texttt{[2 pts]}}
+\item Repeat question 6d under the following assumptions.
+Assume that there are p different B-values and that these are
+uniformly distributed in R and S. \\
+Observe that to solve this problem, depending on p, it may be
+necessary to perform a block nested-loop join per different B-
+value.\textbf{\texttt{[2 pts]}}
+\end{enumerate}
+
+\newpage
+\section{Generating Binary Relations}
+\paragraph{Generating binary relations} 
+The idea behind generating a set can be generalized to that for the generation of a
+binary relation.\footnote{Clearly, all of this can be generalized to higher-arity 
+relations.} 
+To generate a binary relation of $n$ randomly selected pairs of integers $(x,y)$ 
+such 
+$x\in [l_1,u_1]$ and $y\in [l_2,u_2]$, you can use the  function \texttt{BinaryRelationOverIntegers}
+\begin{example}
+To generate a binary relation with $20$ randomly selected pairs with first 
+components in the range $[3,8]$
+and second components in the range $[2,11]$,  do the following:
+{
+\begin{center}
+\begin{tabular}{l}
+\textcolor{blue}{
+{\tt select x, y from BinaryRelationOverIntegers(20,3,8,2,11);}}
+\end{tabular}
+\end{center}
+}
+\end{example}
+\paragraph{Generating functions}
+A relation generated by {\tt BinaryRelationOverIntegers} is in general not a 
+function since it is
+possible that the relation has pairs $(x,y_1)$ and $(x,y_2)$ with
+$y_1\neq y_2$.
+To create a (partial) \emph{function} $f: [l_1,u_1]\rightarrow [l_2,u_2]$ of $n$ 
+randomly selected
+function pairs, we can use the function \texttt{FunctionOverIntegers}
+
+\newpage
+\section{Experiments to Test the Effectiveness of Query Optimization}
+In the following problems, you will conduct experiments in PostgreSQL to gain insight into
+whether or not query optimization can be effective.  
+In other words, can it be determined experimentally 
+if optimizing an SQL or an RA expression improves the time (and space) complexity of query evaluation?
+Additionally, can it be determined if the PostgreSQL query optimizer attains the same (i.e., better or worse)
+optimization as optimization by hand.
+Recall that in SQL you can specify each RA expression as an RA SQL query.   This implies that each of the
+optimization rules for RA can be applied directly to queries formulated in RA SQL.
+
+In the following problems you will need to generate artificial data
+of increasing size and measure the time of evaluating non-optimized and
+optimized queries.    The size of this data can be in the ten or hundreds of thousands of tuples.
+This is necessary because on very small data is it is not possible to gain
+sufficient insights into the quality (or lack of quality) of optimization.
+Additionally, you are advised to examine the query plans generated by PostgreSQL.
+
+For the problems in this assignments, we will use three relations:\footnote{A typical case could be where {\tt P} is {\tt Person},
+{\tt R} is {\tt Knows}, and {\tt S} is the set of persons with the Databases skill.   Another case could where {\tt P} is the set of persons who
+work for Amazon, {\tt R} is {\tt personSkill} and {\tt S} is the set of skills of persons who live in Bloomington. Etc.}
+\begin{center}
+\begin{tabular}{ll}
+{\tt P(a int)} \\
+{\tt R(a int, b int)} \\
+{\tt S(b int)}
+\end{tabular}
+\end{center}
+
+To generate {\tt P} or {\tt S}, you should use the function {\tt SetOfIntegers}
+which generate a set of up to $n$ randomly selected  integers in the range $[l,u]$:
+
+To generate {\tt R}, you should use the function {\tt BinaryRelationOverIntegers} which generates up to $n$
+randomly selected pairs with first components in the range $[l_1,u_1]$ and second components in the range $[l_2,u_2]$:
+
+\begin{example}\label{queryQ1Q2}
+Consider the query $Q_1$
+\begin{alltt}\textcolor{blue}{
+select distinct r1.a
+from   R r1, R r2
+where  r1.b = r2.a;}
+\end{alltt}
+\noindent
+This query can be translated and optimized to the query $Q_2$
+\begin{alltt}\textcolor{blue}{
+select distinct r1.a
+from   R r1 natural join (select distinct r2.a as b from R r2) r2;}
+\end{alltt}
+\noindent
+Imagine that you have generated a relation ${\tt R}$.
+Then when you execute  
+\begin{alltt}\textcolor{blue}{
+explain analyze
+select distinct r1.a
+from   R r1, R r2
+where  r1.b = r2.a;}
+\end{alltt}
+\noindent
+the system will return its query plan as well as the execution time
+to evaluate $Q_1$ measured in ms.
+And, when you execute
+\begin{alltt}\textcolor{blue}{
+explain analyze
+select distinct r1.a
+from   R r1 natural join (select distinct r2.a as b from R r2) r2;}
+\end{alltt}
+\noindent
+the system will return its query plan as well as the execution time
+to evaluate $Q_2$ measured in ms.
+This permits us to compare the 
+non-optimized query $Q_1$ with the optimized query $Q_2$ 
+for various differently-sized relations $R$.
+Here are some of these comparisons for various differently-sized random relations ${\tt R}$.
+In this table, {\tt R} was generated with lower and upper bounds $l_1=l_2=1000$ and $u_1=u_2=1000$.
+\begin{center}
+{\tt 
+\begin{tabular}{l|r|r}
+R & $Q_1$ (in ms) & $Q_2$ (in ms) \\ \hline
+$10^4$  &          27.03                  &    7.80 \\
+$10^5$   & 3176.53 &            58.36 \\
+$10^6$   & 69251.58&  400.54 \\
+\end{tabular}}
+\end{center}
+Notice the significant difference between the execution times of the
+non-optimized query $Q_1$ and the optimized query $Q_2$.
+So clearly, optimization works on query $Q_1$.
+
+Incidentally, below are the query plans for $Q_1$ and $Q_2$.   Examining these query plans should reveal why $Q_1$ runs much slower than
+$Q_2$.
+%\newpage
+{\footnotesize
+\begin{alltt}
+\textcolor{purple}{
+             QUERY PLAN for Q1          
+------------------------------------
+ HashAggregate
+   Group Key: r1.a
+   ->  Hash Join
+         Hash Cond: (r1.b = r2.a)
+         ->  Seq Scan on r r1
+         ->  Hash
+               ->  Seq Scan on r r2
+}
+\end{alltt}
+}
+
+{\footnotesize
+\begin{alltt}
+\textcolor{purple}{
+                QUERY PLAN  for query Q2  
+------------------------------------------
+ HashAggregate
+   Group Key: r1.a
+   ->  Hash Join
+         Hash Cond: (r1.b = r2.a)
+         ->  Seq Scan on r r1
+         ->  Hash
+               ->  HashAggregate
+                     Group Key: r2.a
+                     ->  Seq Scan on r r2
+}
+\end{alltt}
+}
+
+
+\end{example}
+
+We now turn to the problems for this section.
+\item Consider query $Q_3$
+\begin{alltt}\textcolor{blue}{
+select distinct p.a
+from   P p, R r1, R r2, R r3, S s
+where  p.a = r1.a and r1.b = r2.a and r2.b = r3.a and r3.b = S.b;}
+\end{alltt}
+
+Intuitively, if we view $\mathtt{R}$ as a graph, and $\mathtt{P}$ and
+$\mathtt{S}$ as node types (properties), then $Q_3$ determines each $\mathtt{P}$-node in the graph from which there emanates a path of length $3$ that ends at a $\mathtt{S}$-node.\footnote{Such a query is typical in Graph Databases.}
+I.e., a $\mathtt{P}$-node $n_0$ is
+in the answer if there exists
+sequence of nodes $(n_0,n_1,n_2,n_3)$ such that $(n_0,n_1)$, $(n_1,n_2)$, and $(n_2,n_3)$ are edges in $\mathtt{R}$ and $n_3$ is a $\mathtt{S}$-node.
+
+\begin{enumerate}
+\item Translate and optimize this query and call it $Q_4$.   Then write $Q_4$ as an RA SQL query 
+just as was done for query $Q_2$ in Example~\ref{queryQ1Q2}.\\ \textbf{\texttt{[5 pts]}}.
+
+\item Compare queries $Q_3$ and $Q_4$ in a similar way as we did for $Q_1$ and $Q_2$ in Example~\ref{queryQ1Q2}  .
+
+You should experiment with different sizes for ${\tt R}$.   Incidentally, these relations do not need to use the same parameters
+as those shown in the above table for $Q_1$ and $Q_2$ in Example~\ref{queryQ1Q2}. \textbf{\texttt{[7.5 pts]}}
+
+\end{enumerate}
+\item \label{only}
+Consider query Q5
+{\footnotesize
+\begin{alltt}\textcolor{blue}{
+select p.a
+from   P p
+where  exists (select 1
+               from   R r
+               where  r.a = p.a and
+                      not exists (select 1 from S s where r.b = s.b));}
+\end{alltt}
+}
+\begin{enumerate}
+\item Translate and optimize this query and call it $Q_6$.   Then write $Q_6$ as an RA SQL query just as was done for $Q_2$ 
+in Example~\ref{queryQ1Q2}. \textbf{\texttt{[5 pts]}}
+
+
+\item 
+An alternative way to write a query equivalent with $Q_5$ is as the object-relational query
+{\footnotesize
+\begin{alltt}
+\textcolor{blue}{
+with nestedR as (select P.a, array_agg(R.b) as bs 
+                 from   P natural join R
+                 group by (P.a)),
+     Ss as (select array(select b from S) as bs)
+select a
+from   nestedR
+where  not (bs <@ (select bs from Ss));
+}
+\end{alltt}
+}
+
+Call this query $Q_7$.
+
+Compare queries $Q_5$, $Q_6$, and $Q_7$ in a similar way as we did in Example~\ref{queryQ1Q2}.  \textbf{\texttt{[7.5 pts]}}
+
+\end{enumerate}
+
+
+
+%For example, it could be that
+%\begin{itemize}
+%\item  $\pi_a(\mathtt{R})\subseteq \mathtt{P}$ 
+%in which case attribute $\mathtt{a}$ in {\tt R} is a foreign key referencing attribute {\tt a} in {\tt P}; in this case, additional
+%optimization is possible for queries $Q_6$ and $Q_7$;
+%\item $\mathtt{P}\ltimes \mathtt{R} = \emptyset$ in which case the answer to the query is 
+%equivalent with $\mathtt{P}$;
+%\item $\mathtt{S} = \emptyset$ in which case the answer to the query is $\mathtt{P}-\pi_a({\mathtt R})$.
+%\end{itemize}
+%Still, the typical case would be where $\mathtt{P}$ is a small subset of $\pi_a(\mathtt{R})$ and $\mathtt{S}$ is a small 
+%subset of $\pi_b(\mathtt{R})$.
+
+\end{enumerate}
+\end{enumerate}
+
+\newpage
+\section{Physical DB Organization}
+
+We have learned about \emph{external sorting}.   The problems in this section are designed to look into this sorting method as it implemented in PostgreSQL.
+\begin{enumerate}[resume]
+
+\item \label{sortTime}  Create successively larger sets of $n$ randomly selected integers in the range $[1,n]$.     You can do this  using the \texttt{makeS} function.\footnote{You should make it a habit to use the PostgreSQL \blue{\tt vacuum} function to perform garbage collection between experiments.} 
+
+This function generates a bag $S$ of size $n$, with randomly select integers in the range $[1,n]$.
+Now consider the following SQL statements:
+\begin{center}
+\begin{alltt}
+\textcolor{blue}{select makeS(10);
+explain analyze {select x from S;}
+explain analyze {select x from S order by 1;}}
+\end{alltt}
+\end{center}
+
+\begin{itemize}
+\item The `\blue{\tt select makeS(10)}' statement makes a bag $\mathtt{S}$ with 10 elements;
+\item The `\blue{\tt explain analyze {select x from S}}' statement provides the query plan and execution time in milliseconds (ms) for a simple scan of {\tt S};
+\item The `\blue{\tt explain analyze {select x from S order by 1}}' statement provides the query plan and \textcolor{red}{execution time} in milliseconds (ms) for sorting {\tt S}.\footnote{Recall that 1ms is $\frac{1}{1000}$ second.}
+\end{itemize}
+
+\begin{center}
+{\footnotesize
+\begin{alltt}
+\textcolor{blue}{
+    QUERY PLAN                                              
+------------------------------------------------------------------------------------------------------
+ Sort  (cost=179.78..186.16 rows=2550 width=4) (actual time=0.025..0.026 rows=10 loops=1)
+   Sort Key: x
+   Sort Method: quicksort  Memory: 25kB
+   ->  Seq Scan on s  (cost=0.00..35.50 rows=2550 width=4) (actual time=0.004..0.005 rows=10 loops=1)
+ Planning Time: 0.069 ms
+ \textcolor{red}{Execution Time: 0.034 ms}}
+\end{alltt}
+}
+\end{center}
+
+Now construct the following timing table:\footnote{It is possible that you may not be able to run the experiments for the largest {\tt S}.   If that is the case, just report the results for the smaller sizes.}
+\begin{center}
+\begin{tabular}{c|c|c}
+size $n$ of relation {\tt S} & avg execution time to \textcolor{red}{scan} {\tt S} (in ms) &avg execution time to \textcolor{red}{sort} {\tt S} (in ms) \\ \hline
+$10^1$ & & \\
+$10^2$ & & \\
+$10^3$ &  & \\
+$10^4$ & & \\
+$10^5$ &  & \\
+$10^6$ &  & \\
+$10^7$ & & \\
+$10^8$ &  & \\
+\end{tabular}
+\end{center}
+
+\begin{enumerate}
+\item\label{sortTimea}  What are your observations about the query plans for the scanning and sorting of such differently sized bags {\tt S}?\textbf{\texttt{[5 pts]}}
+
+\item  What do you observe about the execution time to sort {\tt S} as a function of $n$?\textbf{\texttt{[5 pts]}}
+\end{enumerate}
+\end{enumerate}
+
+\begin{enumerate}[resume]
+\item  Typically, the {\tt makeS} function returns a bag instead of a set.   In the problems in this section, you are to conduct
+experiments to measure the execution times to eliminate duplicates.   
+
+\begin{enumerate}
+\item\label{duplicateDistinct}
+Write a SQL query that uses the \blue{\tt DISTINCT} clause to eliminate duplicates in {\tt S} and 
+report you results in a table such as that in Problem~\ref{sortTimea}.\textbf{\texttt{[2.5 pts]}}
+
+\item\label{duplicateGroupBy} Write a SQL query that uses the \blue{\tt GROUP BY} clause to eliminate duplicates in {\tt S} and 
+report you results in a table such as that in Problem~\ref{sortTimea}.\textbf{\texttt{[2.5 pts]}}
+
+\item Compare and contrast the results you have obtained in problems~\ref{duplicateDistinct} and \ref{duplicateGroupBy}.
+Again, consider using \blue{\tt EXPLAIN ANALYZE} to look at query plans.\textbf{\texttt{[2.5 pts]}}
+
+\end{enumerate}
+\end{enumerate}
+\end{document}
